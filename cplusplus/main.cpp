@@ -37,6 +37,13 @@
     #include <Windows.h>
 #endif
 
+#if defined(Q_OS_LINUX)
+#include <dlfcn.h>
+#ifndef RTLD_DEEPBIND
+#define RTLD_DEEPBIND 0x00008
+#endif
+#endif
+
 #include <pqc_messagehandler.h>
 #include <pqc_scriptsconfig.h>
 #include <pqc_imageproviderfull.h>
@@ -80,6 +87,20 @@
 #endif
 
 int main(int argc, char *argv[]) {
+
+#if defined(Q_OS_LINUX)
+    // Workaround for a Fedora symbol interposition crash (SEGV in socket_send):
+    // libusbmuxd (used by KF6-Solid's iMobile backend, reached via the KDE
+    // QFileDialog/KFilePlacesModel when opening a file) needs the generic
+    // socket_* helpers from libimobiledevice-glue. Samba private libraries,
+    // already loaded at startup via FFmpeg/libavformat -> libsmbclient, export
+    // incompatible socket_send@@SAMBA_* symbols which otherwise win lazy
+    // binding and crash the process. Pre-loading libusbmuxd with RTLD_DEEPBIND
+    // makes its undefined symbols resolve against its own dependencies
+    // (libimobiledevice-glue) ahead of the global scope. Intentionally never
+    // dlclosed; failure is ignored if the library is not present.
+    dlopen("libusbmuxd-2.0.so.7", RTLD_GLOBAL | RTLD_NOW | RTLD_DEEPBIND);
+#endif
 
 #ifdef Q_OS_WIN
 
