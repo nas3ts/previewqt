@@ -257,7 +257,7 @@ PQCSingleInstance::PQCSingleInstance(int &argc, char *argv[]) : QApplication(arg
 
             QString token = qgetenv("XDG_ACTIVATION_TOKEN");
             if(!token.isEmpty())
-                writeMessage.append(QStringLiteral("_T_O_K_E_N_%1\n").arg(token).toUtf8());
+                writeMessage.append(QStringLiteral("_T_O_K_E_N_%1").arg(token).toUtf8());
 
         }
 
@@ -322,7 +322,9 @@ void PQCSingleInstance::newConnection() {
         const QList<QByteArray> reply = socket->readAll().split('\n');
 
         for(const QByteArray &rep : reply) {
-            if(rep.startsWith("_T_O_K_E_N_")) {
+            if(rep.isEmpty())
+                continue;
+            else if(rep.startsWith("_T_O_K_E_N_")) {
                 qputenv("XDG_ACTIVATION_TOKEN", rep.last(rep.length()-11));
             } else {
                 if(rep == "--quit--")
